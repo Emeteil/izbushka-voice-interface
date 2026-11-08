@@ -23,6 +23,7 @@ class VoiceLink:
         self.on_stop: Optional[Callable] = None
         self.on_wake_word_set: Optional[Callable[[bool], None]] = None
         self.on_connected: Optional[Callable] = None
+        self.on_control: Optional[Callable] = None
 
     @property
     def connected(self) -> bool:
@@ -63,6 +64,7 @@ class VoiceLink:
                     logger.warning(f"Connection failed: {e}, retrying in {self._reconnect_interval}s")
             finally:
                 self._ws = None
+                self._connected_event.clear()
 
             if self._running:
                 await asyncio.sleep(self._reconnect_interval)
@@ -87,7 +89,9 @@ class VoiceLink:
                 logger.error(f"Connected callback error: {e}")
 
     def _dispatch(self, event: str, data: dict = None):
-        if event == "voice.trigger" and self.on_trigger:
+        if event == "voice.control" and self.on_control:
+            self.on_control(data or {})
+        elif event == "voice.trigger" and self.on_trigger:
             try:
                 self.on_trigger()
             except Exception as e:

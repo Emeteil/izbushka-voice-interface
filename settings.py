@@ -1,14 +1,12 @@
 import os
-import threading
 import yaml
 import requests
 from dotenv import load_dotenv
 
-from gemini_engine import GeminiVA
-from custom_handlers import LoopbackCameraHandler
-from wake_word_runtime import RuntimeWakeWordDetector
 from knowledge_base import init_knowledge_base
 from event_session import EventMemory
+from voice_runtime import VoiceConnector
+from voice_runtime.transcript import TranscriptJournal
 
 
 with open("settings.yml", "r", encoding="utf-8") as f:
@@ -115,32 +113,8 @@ event_memory = EventMemory(
     log_messages=True,
 )
 
-audio_lock = threading.RLock()
 
-va = GeminiVA(
-    api_key=settings.get("GEMINI_API_KEY") or "",
-    system_prompt=system_prompt,
-    model_name="gemini-2.5-flash-native-audio-preview-12-2025",
-    memory_path=os.path.join(storage_folder, "_unused_legacy_memory.json"),
-    log_messages=False,
-    verbose=True,
-    use_memory=True,
-    proxy=settings.get("GEMINI_PROXY"),
-    silence_timeout=settings.get("assistant_settings", {}).get("silence_timeout", None),
-    enable_ducking=settings.get("assistant_settings", {}).get("enable_ducking", False),
-    media_handler=LoopbackCameraHandler(
-        url=f"http://127.0.0.1:80/api/webcam/stream?token={settings.get('MASTER_TOKEN')}"
-    ),
-    audio_lock=audio_lock,
-)
-
+va = VoiceConnector(settings.get("voice", {}))
+va.system_prompt = system_prompt
 va.memory = event_memory
-
-detector = RuntimeWakeWordDetector(
-    wakeword_models=settings.get("wake_word_settings").get("model_name"),
-    threshold=settings.get("wake_word_settings").get("threshold"),
-    cooldown_sec=settings.get("wake_word_settings").get("cooldown_sec"),
-    init_delay_sec=settings.get("wake_word_settings").get("init_delay_sec"),
-    audio_lock=audio_lock,
-    enabled=bool(settings.get("wake_word_settings", {}).get("enabled", True)),
-)
+va.transcript = TranscriptJournal(mem_cfg.get("transcript_dir", os.path.join(storage_folder, "conversations")))

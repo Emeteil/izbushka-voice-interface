@@ -1,5 +1,8 @@
 __pycache__/
 storage/
+/start-windows-lab.ps1
+/windows_*.py
+/tests/test_windows_*.py
 logs/
 *.py[cod]
 *$py.class

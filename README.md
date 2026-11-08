@@ -1,6 +1,6 @@
 # Izbushka Voice Interface
 
-Мультимодальный голосовой ассистент для робототехнического комплекса Izbushka, реализованный на базе **Google Gemini 2.5 Live API** (Speech-to-Speech).
+Мультимодальный голосовой сервис: **Pipecat 1.15.0 / Python 3.12**, Gemini Live, OpenAI Realtime, Whisper/OpenRouter/Piper и локальная Ollama. `gemini_engine` сохранён как вручную выбираемый движок с wake word. Модель по умолчанию выключена.
 
 ## Описание архитектуры
 

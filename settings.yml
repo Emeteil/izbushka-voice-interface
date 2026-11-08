@@ -1,6 +1,8 @@
 environment_variables:
   - GEMINI_API_KEY
   - GEMINI_PROXY
+  - OPENROUTER_API_KEY
+  - OPENROUTER_PROXY
   - MASTER_TOKEN
 
 storage_folder: "storage"
@@ -13,6 +15,7 @@ knowledge_base:
   missing_log_path: "storage/missing_info.json"
 
 event_memory:
+  transcript_dir: "storage/conversations"
   facts_path: "storage/event_facts.json"
   session_idle_reset_sec: 45
   max_history_messages: 40
@@ -35,3 +38,90 @@ web_core:
 
 load_dotenv: true
 production: false
+voice:
+  engine: pipecat
+  profile: local
+  mode: realtime
+  enabled: false
+  mute_while_speaking: true
+  camera_enabled: true
+  idle_timeout_s: 60
+  legacy_model: gemini-2.5-flash-native-audio-preview-12-2025
+  profiles:
+    gemini_live:
+      kind: gemini_live
+      api_key_env: GEMINI_API_KEY
+      model: gemini-3.8-live
+      voice: Charon
+    openai_realtime:
+      kind: openai_realtime
+      api_key_env: OPENAI_API_KEY
+      model: gpt-realtime-2.1
+    local:
+      kind: local
+      api_key_env: OPENROUTER_API_KEY
+      base_url: https://openrouter.ai/api/v1
+      model: openrouter/free
+      max_tokens: 256
+      max_user_turns: 6
+      proxy_env: OPENROUTER_PROXY
+      proxy_fallback_env: GEMINI_PROXY
+      require_proxy: true
+      managed_ollama: false
+      preload_model: false
+      vision: true
+      extra:
+        extra_body:
+          reasoning:
+            enabled: false
+            exclude: true
+          provider:
+            require_parameters: true
+            max_price:
+              prompt: 0.10
+              completion: 0.50
+      whisper_model: small
+      piper_voice: ru_RU-irina-medium
+    free:
+      kind: local
+      api_key_env: OPENROUTER_API_KEY
+      base_url: https://openrouter.ai/api/v1
+      model: dots-studio/dots-3-note-preview:free
+      max_tokens: 512
+      max_user_turns: 6
+      proxy_env: OPENROUTER_PROXY
+      proxy_fallback_env: GEMINI_PROXY
+      require_proxy: true
+      managed_ollama: false
+      preload_model: false
+      vision: true
+      extra:
+        extra_body:
+          reasoning:
+            enabled: false
+            exclude: true
+          provider:
+            require_parameters: true
+            max_price:
+              prompt: 0
+              completion: 0
+      whisper_model: small
+      piper_voice: ru_RU-irina-medium
+    offline:
+      kind: local
+      api_key_env: null
+      base_url: http://127.0.0.1:11435/v1
+      model: qwen3.5:4b-q4_K_M
+      managed_ollama: true
+      vision: true
+      whisper_model: small
+      piper_voice: ru_RU-irina-medium
+    offline_text:
+      kind: local
+      api_key_env: null
+      base_url: http://127.0.0.1:11435/v1
+      model: qwen3:4b
+      managed_ollama: true
+      vision: false
+      whisper_model: small
+      piper_voice: ru_RU-irina-medium
