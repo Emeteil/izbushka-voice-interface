@@ -2,6 +2,8 @@
 
 Мультимодальный голосовой сервис: **Pipecat 1.15.0 / Python 3.12**, Gemini Live, OpenAI Realtime, Whisper/OpenRouter/Piper и локальная Ollama. `gemini_engine` сохранён как вручную выбираемый движок с wake word. Модель по умолчанию выключена.
 
+Окружение Python 3.12 и зависимости устанавливает оркестратор до переключения релиза. Сам сервис не скачивает Python и не перезапускает себя в другом окружении. Для ручной установки: `python3.12 -m venv .venv`, затем `.venv/bin/python -m pip install -r requirements.txt` и `.venv/bin/python -m pip install --no-deps openwakeword==0.6.0`. Проверка: `.venv/bin/python runtime_check.py`.
+
 ## Описание архитектуры
 
 Интерфейс обеспечивает непрерывный двусторонний речевой обмен между пользователем и роботом. Для обработки контекста используется модель `gemini-2.5-flash-native-audio-preview`.

@@ -1,4 +1,1 @@
-PyYAML==6.0.3
-python-dotenv==1.2.2
-websockets==15.0.1
-uv==0.9.9
+-r requirements.runtime.lock

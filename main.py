@@ -2,8 +2,6 @@ import asyncio
 import signal
 from importlib import import_module
 
-from runtime_bootstrap import runtime_ready, bridge
-
 
 async def run():
     from settings import settings, va
@@ -48,7 +46,4 @@ async def run():
 
 
 if __name__ == "__main__":
-    if not runtime_ready():
-        bridge()
-    else:
-        asyncio.run(run())
+    asyncio.run(run())
