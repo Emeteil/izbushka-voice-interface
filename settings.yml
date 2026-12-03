@@ -57,6 +57,9 @@ voice:
       kind: openai_realtime
       api_key_env: OPENAI_API_KEY
       model: gpt-realtime-2.1
+      proxy_env: OPENROUTER_PROXY
+      proxy_fallback_env: GEMINI_PROXY
+      require_proxy: true
     local:
       kind: local
       api_key_env: OPENROUTER_API_KEY
@@ -81,11 +84,6 @@ voice:
               prompt: 0.10
               completion: 0.50
       whisper_model: small
-      stt_beam_size: 1
-      stt_cpu_threads: 0
-      stt_num_workers: 1
-      stt_device: cpu
-      stt_compute_type: int8
       piper_voice: ru_RU-irina-medium
     free:
       kind: local
@@ -111,11 +109,6 @@ voice:
               prompt: 0
               completion: 0
       whisper_model: small
-      stt_beam_size: 1
-      stt_cpu_threads: 0
-      stt_num_workers: 1
-      stt_device: cpu
-      stt_compute_type: int8
       piper_voice: ru_RU-irina-medium
     haiku:
       kind: local
@@ -141,11 +134,6 @@ voice:
               prompt: 0
               completion: 0
       whisper_model: small
-      stt_beam_size: 1
-      stt_cpu_threads: 0
-      stt_num_workers: 1
-      stt_device: cpu
-      stt_compute_type: int8
       piper_voice: ru_RU-irina-medium
     offline:
       kind: local
@@ -155,11 +143,6 @@ voice:
       managed_ollama: true
       vision: true
       whisper_model: small
-      stt_beam_size: 1
-      stt_cpu_threads: 0
-      stt_num_workers: 1
-      stt_device: cpu
-      stt_compute_type: int8
       piper_voice: ru_RU-irina-medium
     offline_text:
       kind: local
@@ -169,9 +152,4 @@ voice:
       managed_ollama: true
       vision: false
       whisper_model: small
-      stt_beam_size: 1
-      stt_cpu_threads: 0
-      stt_num_workers: 1
-      stt_device: cpu
-      stt_compute_type: int8
       piper_voice: ru_RU-irina-medium
