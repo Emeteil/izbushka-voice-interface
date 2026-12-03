@@ -39,7 +39,7 @@ web_core:
 load_dotenv: true
 production: false
 voice:
-  engine: pipecat
+  engine: gemini_engine
   profile: free
   mode: realtime
   enabled: false
