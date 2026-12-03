@@ -39,8 +39,8 @@ web_core:
 load_dotenv: true
 production: false
 voice:
-  engine: gemini_engine
-  profile: free
+  engine: pipecat
+  profile: openai_realtime
   mode: realtime
   enabled: false
   mute_while_speaking: true
