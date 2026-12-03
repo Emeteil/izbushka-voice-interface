@@ -39,8 +39,8 @@ web_core:
 load_dotenv: true
 production: false
 voice:
-  engine: gemini_engine
-  profile: local
+  engine: pipecat
+  profile: haiku
   mode: realtime
   enabled: false
   mute_while_speaking: true
@@ -87,6 +87,31 @@ voice:
       api_key_env: OPENROUTER_API_KEY
       base_url: https://openrouter.ai/api/v1
       model: dots-studio/dots-3-note-preview:free
+      max_tokens: 512
+      max_user_turns: 6
+      proxy_env: OPENROUTER_PROXY
+      proxy_fallback_env: GEMINI_PROXY
+      require_proxy: true
+      managed_ollama: false
+      preload_model: false
+      vision: true
+      extra:
+        extra_body:
+          reasoning:
+            enabled: false
+            exclude: true
+          provider:
+            require_parameters: true
+            max_price:
+              prompt: 0
+              completion: 0
+      whisper_model: small
+      piper_voice: ru_RU-irina-medium
+    haiku:
+      kind: local
+      api_key_env: OPENROUTER_API_KEY
+      base_url: https://openrouter.ai/api/v1
+      model: antropic/claude-haiku-5.5
       max_tokens: 512
       max_user_turns: 6
       proxy_env: OPENROUTER_PROXY
