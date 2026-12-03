@@ -40,7 +40,7 @@ load_dotenv: true
 production: false
 voice:
   engine: pipecat
-  profile: openai_realtime
+  profile: free
   mode: realtime
   enabled: false
   mute_while_speaking: true
