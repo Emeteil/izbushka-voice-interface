@@ -133,8 +133,14 @@ class PipecatAdapter:
                           settings=OpenAILLMService.Settings(
                               model=cfg["model"], max_tokens=cfg.get("max_tokens", 256), extra=extra))
             self.llm_client = getattr(llm, "_client", None)
-            stt = CachedWhisperSTTService(device="cpu", compute_type="int8", settings=CachedWhisperSTTService.Settings(
-                model=prepared["whisper"], language=Language.RU))
+            stt = CachedWhisperSTTService(
+                device=cfg.get("stt_device", "cpu"),
+                compute_type=cfg.get("stt_compute_type", "int8"),
+                cpu_threads=cfg.get("stt_cpu_threads", 0),
+                num_workers=cfg.get("stt_num_workers", 1),
+                beam_size=cfg.get("stt_beam_size", 1),
+                settings=CachedWhisperSTTService.Settings(
+                    model=prepared["whisper"], language=Language.RU))
             voice_dir = Path(prepared["piper"])
             voice_dir.mkdir(parents=True, exist_ok=True)
             tts = PiperTTSService(download_dir=voice_dir, settings=PiperTTSService.Settings(
