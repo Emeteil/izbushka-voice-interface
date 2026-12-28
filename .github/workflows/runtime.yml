@@ -15,7 +15,12 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: sudo apt-get update && sudo apt-get install -y libportaudio2
+      - name: Start audio server
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libportaudio2 pulseaudio pulseaudio-utils
+          pulseaudio --start --exit-idle-time=-1
+          pactl info
       - run: python -m pip install uv==0.9.9
       - run: uv pip install --system --require-hashes -r requirements.runtime.lock
       - run: uv pip install --system --no-deps openwakeword==0.6.0
