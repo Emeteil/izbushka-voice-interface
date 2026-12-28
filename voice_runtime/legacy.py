@@ -1,3 +1,4 @@
+from .media import LegacyAudio, LegacyCamera, distributed
 import asyncio
 import os
 import threading
@@ -59,12 +60,16 @@ class LegacyAdapter:
         self.connector.status = "starting"
         self.connector.publish()
         try:
-            self.audio_in = DefaultMicHandler(audio_lock=self.lock)
-            self.audio_out = DefaultSpeakerHandler(audio_lock=self.lock)
+            if distributed():
+                self.audio_in = self.audio_out = LegacyAudio()
+                self.camera = LegacyCamera()
+            else:
+                self.audio_in = DefaultMicHandler(audio_lock=self.lock)
+                self.audio_out = DefaultSpeakerHandler(audio_lock=self.lock)
+                self.audio_out.start()
+                url = "http://127.0.0.1:80/api/webcam/snapshot?token=" + os.environ.get("MASTER_TOKEN", "")
+                self.camera = LoopbackCameraHandler(url=url)
             self.audio_in.start()
-            self.audio_out.start()
-            self.camera = LoopbackCameraHandler(
-                url="http://127.0.0.1:80/api/webcam/stream?token=" + os.environ.get("MASTER_TOKEN", ""))
             prompt = self.connector.system_prompt
             if self.connector.memory:
                 prompt += "\n" + self.connector.memory.get_context_string()

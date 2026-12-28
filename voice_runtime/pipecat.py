@@ -1,4 +1,5 @@
 import asyncio
+from .media import FrameProvider, distributed
 import os
 import json
 import sys
@@ -21,6 +22,7 @@ class PipecatAdapter:
         self.audio_in = None
         self.audio_out = None
         self.camera = None
+        self.frames = FrameProvider()
         self.detector = None
         self.detector_thread = None
         self.triggered = asyncio.Event()
@@ -29,6 +31,7 @@ class PipecatAdapter:
         self.llm_client = None
 
     def trigger(self):
+        self.connector.emit("voice.turn", {"kind": "wake"})
         self.loop.call_soon_threadsafe(self.triggered.set)
 
     async def run(self):
@@ -180,6 +183,14 @@ class PipecatAdapter:
             vad_analyzer=SileroVADAnalyzer(), user_mute_strategies=[AlwaysUserMuteStrategy()]
             if self.connector.config.get("mute_while_speaking", True) else []))
 
+        @pair.user().event_handler("on_user_turn_started")
+        async def started(aggregator, *args):
+            self.connector.emit("voice.turn", {"kind": "user_started"})
+
+        @pair.user().event_handler("on_user_turn_stopped")
+        async def stopped(aggregator, *args):
+            self.connector.emit("voice.turn", {"kind": "user_stopped"})
+
         @pair.user().event_handler("on_user_turn_message_added")
         async def user_message(aggregator, message):
             if message.content:
@@ -243,16 +254,23 @@ class PipecatAdapter:
         while True:
             await asyncio.sleep(1)
             try:
-                frame = await self._read_camera_frame()
+                frame = await self._read_camera_frame(fresh=False)
                 await self.task.queue_frame(InputImageRawFrame(image=frame, size=(640, 480), format="RGB"))
             except Exception:
                 self.connector.emit("voice.error", {"message": "camera_frame_unavailable"})
 
-    async def _read_camera_frame(self):
+    async def _read_camera_frame(self, fresh=True):
         import cv2
         import requests
         import numpy as np
         from settings import settings
+        if distributed():
+            jpeg = await self.frames.jpeg(fresh)
+            frame = cv2.imdecode(np.frombuffer(jpeg, np.uint8), cv2.IMREAD_COLOR)
+            if frame is None:
+                raise ValueError("invalid camera frame")
+            return cv2.cvtColor(cv2.resize(frame, (640, 480)), cv2.COLOR_BGR2RGB).tobytes()
+
         web = settings.get("web_core", {})
         url = "http://{}:{}/api/webcam/snapshot".format(web.get("host", "127.0.0.1"), web.get("port", 80))
 

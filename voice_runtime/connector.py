@@ -1,3 +1,4 @@
+import uuid
 import asyncio
 import inspect
 import logging
@@ -182,12 +183,15 @@ class VoiceConnector:
         if self.mode == "realtime" and name == "hang_up":
             raise ValueError("tool_unavailable")
         tool = next(t for t in self.external_tools if t.name == name)
-        self.emit("voice.tool_call", {"name": name, "args": arguments})
-        result = await asyncio.to_thread(tool.execute, **arguments)
-        if inspect.isawaitable(result):
-            result = await result
-        self.emit("voice.tool_result", {"name": name, "result": result})
-        return result
+        key = uuid.uuid4().hex
+        self.emit("voice.tool_call", {"name": name, "args": arguments, "call_id": key})
+        result = {"status": "error"}
+        try:
+            value = await asyncio.to_thread(tool.execute, **arguments)
+            result = await value if inspect.isawaitable(value) else value
+            return result
+        finally:
+            self.emit("voice.tool_result", {"name": name, "result": result, "call_id": key})
 
     def message(self, role, text, interrupted=False):
         if not isinstance(text, str) or not text.strip():

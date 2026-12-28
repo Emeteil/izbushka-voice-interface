@@ -1,6 +1,7 @@
 import asyncio
 
 import sounddevice as sd
+from .media import audio, distributed
 
 from pipecat.frames.frames import InputAudioRawFrame
 from pipecat.transports.base_input import BaseInputTransport
@@ -22,9 +23,12 @@ class SoundInput(BaseInputTransport):
         def receive(data, frames, timing, status):
             loop.call_soon_threadsafe(self._enqueue, bytes(data))
 
-        self.stream = sd.RawInputStream(samplerate=self.sample_rate, channels=1, dtype="int16",
-                                        blocksize=self.sample_rate // 50, device=self.device, callback=receive)
-        self.stream.start()
+        if distributed():
+            audio.bind(self._enqueue)
+        else:
+            self.stream = sd.RawInputStream(samplerate=self.sample_rate, channels=1, dtype="int16",
+                                            blocksize=self.sample_rate // 50, device=self.device, callback=receive)
+            self.stream.start()
         await self.set_transport_ready(frame)
         self.reader = asyncio.create_task(self._read())
 
@@ -39,6 +43,7 @@ class SoundInput(BaseInputTransport):
             await self.push_audio_frame(InputAudioRawFrame(data, self.sample_rate, 1))
 
     async def close_device(self):
+        audio.unbind(self._enqueue)
         if self.reader:
             self.reader.cancel()
             await asyncio.gather(self.reader, return_exceptions=True)
@@ -69,11 +74,17 @@ class SoundOutput(BaseOutputTransport):
 
     async def start(self, frame):
         await super().start(frame)
-        self.stream = sd.RawOutputStream(samplerate=self.sample_rate, channels=1, dtype="int16", device=self.device)
-        self.stream.start()
+        if not distributed():
+            self.stream = sd.RawOutputStream(samplerate=self.sample_rate, channels=1, dtype="int16", device=self.device)
+            self.stream.start()
         await self.set_transport_ready(frame)
 
     async def write_audio_frame(self, frame):
+        if distributed():
+            if not audio.writer:
+                return False
+            await asyncio.wait_for(audio.output.put(frame.audio), timeout=1)
+            return True
         if self.stream:
             await asyncio.to_thread(self.stream.write, frame.audio)
             return True

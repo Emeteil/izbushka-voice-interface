@@ -1,4 +1,6 @@
 import threading
+import numpy as np
+from voice_runtime.media import audio, distributed
 
 from wake_word.detector import WakeWordDetector
 
@@ -47,8 +49,28 @@ class RuntimeWakeWordDetector(WakeWordDetector):
                 super().pause()
                 self.logger.info("Wake word выключен. Микрофон освобождён.")
 
+    def _detect_sample_rate(self):
+        return self.SAMPLE_RATE if distributed() else super()._detect_sample_rate()
+
+    def _receive_pcm(self, data):
+        if self._is_paused:
+            return
+        self._pcm.extend(data)
+        while len(self._pcm) >= self.CHUNK_SIZE * 2:
+            block = self._pcm[:self.CHUNK_SIZE * 2]
+            del self._pcm[:self.CHUNK_SIZE * 2]
+            self._audio_callback(np.frombuffer(block, dtype=np.int16).reshape(-1, 1), self.CHUNK_SIZE, None, None)
+
+    def _close_stream(self):
+        audio.unbind(self._receive_pcm)
+        super()._close_stream()
+
     def _open_stream(self, actual_blocksize: int) -> None:
         with self._state_lock:
             if self._is_paused:
                 return
-            super()._open_stream(actual_blocksize)
+            if distributed():
+                self._pcm = bytearray()
+                audio.bind(self._receive_pcm)
+            else:
+                super()._open_stream(actual_blocksize)
