@@ -1,4 +1,4 @@
-from .media import LegacyAudio, LegacyCamera, distributed
+from .media import LegacyAudio, LegacyCamera
 import asyncio
 import os
 import threading
@@ -49,9 +49,7 @@ class LegacyAdapter:
 
     async def _session(self):
         from gemini_engine.gemini_client import GeminiClient
-        from gemini_engine.handlers import DefaultMicHandler, DefaultSpeakerHandler
         from gemini_engine.tools.system import HangUp
-        from custom_handlers import LoopbackCameraHandler
         from settings import settings
 
         self.detector.pause()
@@ -60,15 +58,8 @@ class LegacyAdapter:
         self.connector.status = "starting"
         self.connector.publish()
         try:
-            if distributed():
-                self.audio_in = self.audio_out = LegacyAudio()
-                self.camera = LegacyCamera()
-            else:
-                self.audio_in = DefaultMicHandler(audio_lock=self.lock)
-                self.audio_out = DefaultSpeakerHandler(audio_lock=self.lock)
-                self.audio_out.start()
-                url = "http://127.0.0.1:80/api/webcam/snapshot?token=" + os.environ.get("MASTER_TOKEN", "")
-                self.camera = LoopbackCameraHandler(url=url)
+            self.audio_in = self.audio_out = LegacyAudio()
+            self.camera = LegacyCamera()
             self.audio_in.start()
             prompt = self.connector.system_prompt
             if self.connector.memory:
@@ -128,9 +119,8 @@ class LegacyAdapter:
             task.cancel()
         await asyncio.gather(*self.session_tasks, return_exceptions=True)
         self.session_tasks.clear()
-        for audio in (self.audio_in, self.audio_out):
-            if audio:
-                audio.stop()
+        if self.audio_in:
+            self.audio_in.stop()
         if self.camera:
             self.camera.close()
         self.client = self.audio_in = self.audio_out = self.camera = None

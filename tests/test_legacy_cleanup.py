@@ -41,10 +41,9 @@ def test_legacy_failure_before_ready_releases_audio_and_camera(monkeypatch):
             pass
 
     monkeypatch.setitem(sys.modules, "gemini_engine.gemini_client", SimpleNamespace(GeminiClient=Client))
-    monkeypatch.setitem(sys.modules, "gemini_engine.handlers", SimpleNamespace(
-        DefaultMicHandler=Audio, DefaultSpeakerHandler=Audio))
     monkeypatch.setitem(sys.modules, "gemini_engine.tools.system", SimpleNamespace(HangUp=lambda **kw: None))
-    monkeypatch.setitem(sys.modules, "custom_handlers", SimpleNamespace(LoopbackCameraHandler=Camera))
+    monkeypatch.setattr("voice_runtime.legacy.LegacyAudio", Audio)
+    monkeypatch.setattr("voice_runtime.legacy.LegacyCamera", Camera)
     monkeypatch.setitem(sys.modules, "settings", SimpleNamespace(settings={}))
 
     async def run():
@@ -55,7 +54,7 @@ def test_legacy_failure_before_ready_releases_audio_and_camera(monkeypatch):
         adapter.loop = asyncio.get_running_loop()
         with pytest.raises(RuntimeError, match="legacy_provider_failed"):
             await adapter._session()
-        assert len(resources) == 3
+        assert len(resources) == 2
         assert all(resource.stopped for resource in resources)
         assert not adapter.session_tasks
     asyncio.run(run())

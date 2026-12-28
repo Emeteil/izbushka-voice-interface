@@ -42,54 +42,35 @@ def test_camera_tool_preserves_function_call_identity():
     asyncio.run(run())
 
 
-@pytest.mark.parametrize("failure", [None, "bad_image", "stream", "http_error"])
-def test_camera_reads_single_jpeg_and_closes_response(monkeypatch, failure):
+@pytest.mark.parametrize("failure", [None, "bad_image", "stale", "unavailable"])
+def test_camera_requests_fresh_media_frame(monkeypatch, failure):
     import cv2
     import numpy as np
-    import requests
+    import time
+    from voice_runtime.messaging import bridge
 
-    image = np.zeros((12, 16, 3), dtype=np.uint8)
-    image[:, :] = [10, 70, 200]
+    image = np.full((12, 16, 3), [10, 70, 200], dtype=np.uint8)
     encoded, jpeg = cv2.imencode(".jpg", image)
     assert encoded
-    closed = []
 
-    class Response:
-        headers = {"Content-Type": "multipart/x-mixed-replace" if failure == "stream" else "image/jpeg"}
+    async def request(topic, data, timeout):
+        import json
+        assert topic == bridge.prefix + "camera.snapshot"
+        assert json.loads(data)["fresh"]
+        if failure == "unavailable":
+            raise OSError("no media")
+        headers = dict(captured=time.monotonic() - (1 if failure == "stale" else 0), sequence="2", epoch="test")
+        return SimpleNamespace(data=b"invalid" if failure == "bad_image" else jpeg.tobytes(), headers=headers)
 
-        def __enter__(self):
-            return self
-
-        def __exit__(self, *args):
-            closed.append(True)
-
-        def raise_for_status(self):
-            if failure == "http_error":
-                raise requests.HTTPError("503")
-
-        def iter_content(self, chunk_size):
-            assert chunk_size == 65536
-            yield b"invalid" if failure == "bad_image" else jpeg.tobytes()
-
-    def get(url, **kwargs):
-        assert url == "http://127.0.0.1:8000/api/webcam/snapshot"
-        assert kwargs["timeout"] == (2, 3)
-        assert kwargs["stream"] is True
-        assert kwargs["params"] == {"token": "test-only"}
-        return Response()
-
-    monkeypatch.setenv("MASTER_TOKEN", "test-only")
-    monkeypatch.setattr(requests, "get", get)
-    monkeypatch.setitem(sys.modules, "settings", SimpleNamespace(settings={"web_core": {"port": 8000}}))
+    monkeypatch.setattr(bridge, "nc", SimpleNamespace(request=request))
     adapter = PipecatAdapter(VoiceConnector({}))
     if failure:
-        with pytest.raises((ValueError, requests.HTTPError)):
+        with pytest.raises((ValueError, OSError)):
             asyncio.run(adapter._read_camera_frame())
     else:
         pixels = asyncio.run(adapter._read_camera_frame())
         assert len(pixels) == 640 * 480 * 3
         assert pixels[0] > pixels[1] > pixels[2]
-    assert closed == [True]
 
 
 def test_camera_failure_completes_tool_with_error():

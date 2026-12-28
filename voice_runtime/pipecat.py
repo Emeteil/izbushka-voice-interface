@@ -1,5 +1,5 @@
 import asyncio
-from .media import FrameProvider, distributed
+from .media import FrameProvider
 import os
 import json
 import sys
@@ -205,8 +205,8 @@ class PipecatAdapter:
 
         params = TransportParams(audio_in_enabled=True, audio_out_enabled=True,
                                  audio_in_sample_rate=16000, audio_out_sample_rate=24000)
-        self.audio_in = SoundInput(params, self.connector.config.get("input_device"))
-        self.audio_out = SoundOutput(params, self.connector.config.get("output_device"))
+        self.audio_in = SoundInput(params)
+        self.audio_out = SoundOutput(params)
         stages = [self.audio_in]
         if stt:
             stages.append(stt)
@@ -261,36 +261,12 @@ class PipecatAdapter:
 
     async def _read_camera_frame(self, fresh=True):
         import cv2
-        import requests
         import numpy as np
-        from settings import settings
-        if distributed():
-            jpeg = await self.frames.jpeg(fresh)
-            frame = cv2.imdecode(np.frombuffer(jpeg, np.uint8), cv2.IMREAD_COLOR)
-            if frame is None:
-                raise ValueError("invalid camera frame")
-            return cv2.cvtColor(cv2.resize(frame, (640, 480)), cv2.COLOR_BGR2RGB).tobytes()
-
-        web = settings.get("web_core", {})
-        url = "http://{}:{}/api/webcam/snapshot".format(web.get("host", "127.0.0.1"), web.get("port", 80))
-
-        def fetch():
-            with requests.get(url, params={"token": os.environ.get("MASTER_TOKEN", "")},
-                              timeout=(2, 3), stream=True) as response:
-                response.raise_for_status()
-                if response.headers.get("Content-Type", "").split(";", 1)[0].strip() != "image/jpeg":
-                    raise ValueError("camera_snapshot_not_jpeg")
-                data = bytearray()
-                for chunk in response.iter_content(chunk_size=65536):
-                    data.extend(chunk)
-                    if len(data) > 4 * 1024 * 1024:
-                        raise ValueError("camera_snapshot_too_large")
-            frame = cv2.imdecode(np.frombuffer(data, np.uint8), cv2.IMREAD_COLOR)
-            if frame is None:
-                raise ValueError("camera_snapshot_invalid")
-            return cv2.cvtColor(cv2.resize(frame, (640, 480)), cv2.COLOR_BGR2RGB).tobytes()
-
-        return await asyncio.wait_for(asyncio.to_thread(fetch), timeout=6)
+        jpeg = await self.frames.jpeg(fresh)
+        frame = cv2.imdecode(np.frombuffer(jpeg, np.uint8), cv2.IMREAD_COLOR)
+        if frame is None:
+            raise ValueError("invalid camera frame")
+        return cv2.cvtColor(cv2.resize(frame, (640, 480)), cv2.COLOR_BGR2RGB).tobytes()
 
     async def _look_at_camera(self, params):
         from pipecat.frames.frames import UserImageRequestFrame, UserImageRawFrame

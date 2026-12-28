@@ -3,7 +3,6 @@ environment_variables:
   - GEMINI_PROXY
   - OPENROUTER_API_KEY
   - OPENROUTER_PROXY
-  - MASTER_TOKEN
 
 storage_folder: "storage"
 
@@ -30,11 +29,6 @@ wake_word_settings:
 assistant_settings:
   silence_timeout: 60
   enable_ducking: true
-
-web_core:
-  host: "127.0.0.1"
-  port: 80
-  reconnect_interval: 5.0
 
 load_dotenv: true
 production: false

@@ -1,7 +1,6 @@
 import asyncio
 import base64
 import json
-import os
 import struct
 import time
 from collections import deque
@@ -143,7 +142,3 @@ class LegacyCamera:
 
     def close(self):
         self.task.cancel()
-
-
-def distributed():
-    return bool(os.getenv("ROBOT_BUS_URL"))
